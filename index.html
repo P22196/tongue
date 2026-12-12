@@ -1,0 +1,130 @@
+<!DOCTYPE html>
+<html lang="th">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="robots" content="noindex, nofollow">
+  <title>Tongue · แดชบอร์ดผู้เชี่ยวชาญ</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link href="https://fonts.googleapis.com/css2?family=Sarabun:wght@400;600;700&display=swap" rel="stylesheet">
+  <link rel="stylesheet" href="style.css">
+</head>
+<body>
+  <!-- เข้าสู่ระบบ -->
+  <section id="login" class="login hidden">
+    <form id="loginForm" class="login-card">
+      <div class="brand"><span class="brand-dot"></span>Tongue</div>
+      <h1>แดชบอร์ดผู้เชี่ยวชาญ</h1>
+      <p class="muted">ติดตามผลการฝึกกล้ามเนื้อลิ้นของคนไข้ที่คุณดูแล</p>
+      <label>อีเมล<input id="loginEmail" type="email" autocomplete="username" required></label>
+      <label>รหัสผ่าน<input id="loginPassword" type="password" autocomplete="current-password" required></label>
+      <button class="btn primary" type="submit">เข้าสู่ระบบ</button>
+      <p id="loginError" class="error"></p>
+      <p id="configError" class="error hidden">ยังไม่ได้ตั้งค่า supabaseUrl / supabaseAnonKey ใน config.js</p>
+    </form>
+  </section>
+
+  <!-- แอป -->
+  <section id="app" class="app hidden">
+    <header class="topbar">
+      <div class="brand"><span class="brand-dot"></span>Tongue <span class="muted">· แดชบอร์ดผู้เชี่ยวชาญ</span></div>
+      <div class="topbar-right">
+        <span id="whoami" class="muted"></span>
+        <button id="logoutBtn" class="btn ghost">ออกจากระบบ</button>
+      </div>
+    </header>
+
+    <div class="layout">
+      <aside class="sidebar">
+        <div class="sidebar-head">
+          <input id="search" type="search" placeholder="ค้นหา HN">
+          <button id="addPatientBtn" class="btn primary small">+ เพิ่มคนไข้</button>
+        </div>
+        <div class="legend muted">
+          <span><i class="dot ok"></i>ส่งภายใน 2 วัน</span>
+          <span><i class="dot warn"></i>3–6 วัน</span>
+          <span><i class="dot bad"></i>7 วันขึ้นไป / ยังไม่ส่ง</span>
+        </div>
+        <ul id="patientList" class="patient-list"></ul>
+        <p id="patientEmpty" class="muted center hidden">ยังไม่มีคนไข้ในความดูแล<br>กด “+ เพิ่มคนไข้” เพื่อสร้าง HN + PIN</p>
+      </aside>
+
+      <main class="main">
+        <div id="noSelection" class="placeholder muted">เลือกคนไข้จากรายชื่อด้านซ้าย</div>
+
+        <div id="detail" class="hidden">
+          <div class="detail-head">
+            <div>
+              <h2>HN <span id="dHn"></span> <span id="dInactive" class="badge bad hidden">ปิดใช้งาน</span></h2>
+              <p class="muted" id="dSubmitted"></p>
+            </div>
+            <div class="detail-actions">
+              <select id="submissionSelect" title="ผลที่ส่งแต่ละครั้ง"></select>
+              <button id="csvBtn" class="btn ghost small">ดาวน์โหลด CSV</button>
+              <button id="resetPinBtn" class="btn ghost small">ตั้ง PIN ใหม่</button>
+              <button id="toggleActiveBtn" class="btn ghost small"></button>
+            </div>
+          </div>
+
+          <div class="note-row">
+            <input id="noteInput" maxlength="500" placeholder="บันทึกของผู้เชี่ยวชาญ (ไม่ต้องใส่ชื่อจริงของคนไข้)">
+            <button id="saveNoteBtn" class="btn ghost small">บันทึก</button>
+          </div>
+
+          <div id="noReport" class="placeholder muted hidden">คนไข้รายนี้ยังไม่เคยกดส่งผลการฝึก</div>
+
+          <div id="report" class="hidden">
+            <div class="kpis" id="kpis"></div>
+
+            <div class="card">
+              <div class="card-head">
+                <h3>แรงกดสูงสุด (Max) และเซ็ตรายวัน</h3>
+                <span class="muted" id="chartRange"></span>
+              </div>
+              <div id="chart" class="chart"></div>
+              <div class="chart-legend muted"><span><i class="sw max"></i>Max ที่วัดได้</span><span><i class="sw sets"></i>เซ็ตที่ทำได้</span></div>
+            </div>
+
+            <div class="card">
+              <div class="card-head"><h3>รายวัน</h3><span class="muted">ข้อมูลจากเครื่องของคนไข้ ณ เวลาที่ส่ง</span></div>
+              <div class="table-wrap"><table id="dayTable"></table></div>
+            </div>
+
+            <div class="card">
+              <div class="card-head"><h3>บันทึกการฝึกล่าสุด</h3><span class="muted" id="logCount"></span></div>
+              <ul id="logList" class="log-list"></ul>
+            </div>
+          </div>
+        </div>
+      </main>
+    </div>
+  </section>
+
+  <!-- กล่องเพิ่มคนไข้ / ตั้ง PIN -->
+  <dialog id="patientDialog">
+    <form id="patientForm" method="dialog" class="dialog-card">
+      <h3 id="pdTitle">เพิ่มคนไข้</h3>
+      <label>HN<input id="pdHn" required maxlength="32" placeholder="เช่น 1234567"></label>
+      <label>PIN 6 หลัก
+        <span class="pin-row"><input id="pdPin" required pattern="\d{6}" maxlength="6" inputmode="numeric">
+        <button type="button" id="pdGen" class="btn ghost small">สุ่มใหม่</button></span>
+      </label>
+      <label id="pdNoteLabel">บันทึก (ไม่บังคับ)<input id="pdNote" maxlength="500"></label>
+      <p id="pdError" class="error"></p>
+      <div id="pdDone" class="done hidden">
+        <p>ให้ข้อมูลนี้กับคนไข้ เพื่อใช้เข้าสู่ระบบในเกม (ตึกโรงพยาบาล):</p>
+        <p class="big">HN <b id="pdDoneHn"></b> · PIN <b id="pdDonePin"></b></p>
+        <p class="muted">PIN จะไม่แสดงอีก ถ้าลืมให้กด “ตั้ง PIN ใหม่”</p>
+      </div>
+      <div class="dialog-actions">
+        <button type="button" id="pdCancel" class="btn ghost">ปิด</button>
+        <button type="submit" id="pdSubmit" class="btn primary">สร้าง</button>
+      </div>
+    </form>
+  </dialog>
+
+  <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
+  <script src="config.js"></script>
+  <script src="app.js"></script>
+</body>
+</html>
